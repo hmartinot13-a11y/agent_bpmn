@@ -1,0 +1,24 @@
+# Secrets et variables d'environnement
+.env
+.env.*
+!.env.example
+
+# Environnements virtuels Python et cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Dépendances Node.js (React) et build
+node_modules/
+frontend/dist/
+frontend/build/
+
+# Données persistantes locales et logs
+postgres_data/
+*.log
+.DS_Store
+
+# Données de test
+testDB.py
+*.odt
