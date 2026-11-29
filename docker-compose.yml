@@ -9,6 +9,14 @@ services:
       - pgdata:/var/lib/postgresql/data
     ports:
       - "5432:5432"
+  
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: bpmn_tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --protocol http2 --url http://n8n:5678
+    depends_on:
+      - n8n
 
   n8n:
     image: n8nio/n8n:latest
@@ -35,6 +43,9 @@ services:
     depends_on:
       - db
       - mcp-bpmn
+    volumes:
+      - ./backend-api:/app
+      - ./docs:/app/docs
 
   frontend:
     build: ./frontend-web

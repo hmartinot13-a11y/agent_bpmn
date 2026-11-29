@@ -158,22 +158,97 @@ async def extract_stories_from_bpmn(payload: BpmnToJiraRequest):
 
     return response_data
 
-
 # --- SENS 2 : Jira -> n8n -> Génération automatique du BPMN ---
+import os
+from pathlib import Path
+
 @router.post("/from-ticket", dependencies=[Depends(verify_n8n_secret)])
 async def generate_bpmn_from_jira_ticket(ticket: JiraWebhookPayload):
-    from main import run_bpmn_generation_pipeline  # Votre fonction principale de génération RAG + MCP
+    from main import generate_bpmn, GenerateRequest
 
     requirement_text = (
         f"Ticket Jira : {ticket.issue_key} - {ticket.summary}\n"
         f"Spécification métier :\n{ticket.description or ticket.summary}"
     )
 
-    result = await run_bpmn_generation_pipeline(user_prompt=requirement_text)
+    result = await generate_bpmn(GenerateRequest(prompt=requirement_text))
+    bpmn_xml = result["bpmn_xml"]
+
+    # Création du dossier et écriture du fichier Markdown / BPMN
+    output_dir = Path("docs/specs")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    file_path = output_dir / f"{ticket.issue_key}.md"
+
+    markdown_content = (
+        f"# Spécification & Diagramme BPMN : {ticket.issue_key}\n\n"
+        f"**Résumé :** {ticket.summary}\n\n"
+        f"```xml\n{bpmn_xml}\n```\n"
+    )
+    file_path.write_text(markdown_content, encoding="utf-8")
 
     return {
         "issue_key": ticket.issue_key,
         "status": "bpmn_generated",
-        "bpmn_xml": result["bpmn_xml"],
+        "file_path": str(file_path),  # -> "docs/specs/SSP-2.md"
+        "bpmn_xml": bpmn_xml,
         "rag_sources_used": result.get("sources", []),
     }
+
+# @router.post("/from-ticket", dependencies=[Depends(verify_n8n_secret)])
+# async def generate_bpmn_from_jira_ticket(ticket: JiraWebhookPayload):
+#    from main import generate_bpmn, GenerateRequest
+
+#    requirement_text = (
+#        f"Ticket Jira : {ticket.issue_key} - {ticket.summary}\n"
+#        f"Spécification métier :\n{ticket.description or ticket.summary}"
+#    )
+
+#    result = await generate_bpmn(GenerateRequest(prompt=requirement_text))
+
+#    return {
+#        "issue_key": ticket.issue_key,
+#        "status": "bpmn_generated",
+#        "bpmn_xml": result["bpmn_xml"],
+#        "rag_sources_used": result.get("sources", []),
+#    } 
+
+from pathlib import Path
+from datetime import datetime
+from fastapi import APIRouter, Depends
+
+@router.post("/from-ticket", dependencies=[Depends(verify_n8n_secret)])
+async def generate_spec_from_jira_ticket(ticket: JiraWebhookPayload):
+    from main import generate_bpmn, GenerateRequest
+    # from main import run_bpmn_generation_pipeline
+
+    requirement_text = (
+        f"Ticket Jira : {ticket.issue_key} - {ticket.summary}\n"
+        f"Spécification initiale :\n{ticket.description or ticket.summary}"
+    )
+    # Enrichissement via RAG (pgvector) + génération Gherkin/BPMN
+    result = await generate_bpmn(GenerateRequest(prompt=requirement_text))
+    # result = await run_bpmn_generation_pipeline(user_prompt=requirement_text)
+    gherkin_spec = result.get("gherkin") or result.get("bpmn_xml", "")
+
+    # Écriture du fichier Markdown dans le projet (vérifiez que ./docs est monté en volume Docker)
+    specs_dir = Path("/app/docs/specs")
+    specs_dir.mkdir(parents=True, exist_ok=True)
+    md_path = specs_dir / f"{ticket.issue_key}.md"
+
+    md_content = (
+        f"# Spécification Technique & Gherkin — {ticket.issue_key}\n\n"
+        f"- **Titre :** {ticket.summary}\n"
+        f"- **Statut :** En développement\n"
+        f"- **Généré le :** {datetime.now().strftime('%Y-%m-%d %H:%M')}\n\n"
+        f"## Contexte & Description\n{ticket.description or 'N/A'}\n\n"
+        f"## Scénarios Gherkin (RAG)\n```gherkin\n{gherkin_spec}\n```\n"
+    )
+    md_path.write_text(md_content, encoding="utf-8")
+
+    return {
+        "issue_key": ticket.issue_key,
+        "status": "spec_generated",
+        "file_path": f"docs/specs/{ticket.issue_key}.md",
+        "markdown_preview": md_content,
+    }
+
