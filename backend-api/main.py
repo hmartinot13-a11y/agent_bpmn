@@ -10,6 +10,9 @@ from mcp.client.sse import sse_client
 
 from db import init_db, ingest_document, search_relevant_context
 
+# herve importation du router de jira_sync.py pour l'intégrer à l'application FastAPI
+from jira_sync import router as jira_router
+
 MCP_SERVER_URL = os.getenv("MCP_SERVER_URL", "http://mcp-bpmn:8001/sse")
 LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o")
 
@@ -31,6 +34,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# herve connexion avec n8n pour le webhook de synchronisation Jira
+app.include_router(jira_router);
+
 
 class GenerateRequest(BaseModel):
     prompt: str

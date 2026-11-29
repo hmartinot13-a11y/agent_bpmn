@@ -158,6 +158,46 @@ export default function App() {
       setKnowledgeLoading(false);
     }
   };
+
+  // AJOUT HERVE - Export vers Jira via n8n
+  const handleExportToJira = async () => {
+    console.log("CLIC JIRA OK — currentXml length:", currentXml?.length);
+    if (!currentXml) {
+      alert("currentXml est vide au moment du clic");
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch("http://localhost:8000/api/v1/integrations/jira/extract-stories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          process_name: (prompt || "Processus Métier BPMN").slice(0, 80),
+          bpmn_xml: currentXml,
+          jira_project_key: "BPMN",
+          push_to_n8n: true, // Passez à true dès que le webhook n8n est actif
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Erreur HTTP ${response.status}`);
+      }
+
+      alert(
+        `${data.stories_count} User Stories Gherkin générées` +
+        (data.n8n_dispatched ? " et envoyées à Jira via n8n." : " (prêtes pour n8n).")
+      );
+    } catch (err) {
+      console.error("Erreur sync Jira :", err);
+      setError(`Erreur sync Jira : ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
   // FIN AJOUT HERVE
 
   return (
@@ -244,60 +284,81 @@ export default function App() {
             {error}
           </div>
         )}
-
         {currentXml && (
-          <div style={{ marginTop: 'auto', display: 'flex', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={handleExportBpmn}
-              style={{
-                flex: 1,
-                padding: '8px',
-                backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontSize: '0.85rem',
-              }}
-            >
-              Exporter .BPMN
-            </button>
-            <button
-              type="button"
-              onClick={handleExportSvg}
-              style={{
-                flex: 1,
-                padding: '8px',
-                backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontSize: '0.85rem',
-              }}
-            >
-              Exporter .SVG
-            </button>
-            {/*HERVE AJOUT BOUTON */}
-            <button
-              type="button"
-              onClick={() => {
-                setKnowledgeFeedback({ type: '', text: '' });
-                setShowKnowledgeModal(true);
-              }}
-              style={{
-                marginTop: '12px',
-                padding: '10px 14px',
-                backgroundColor: '#0f766e',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '6px',
-                fontWeight: '600',
-                cursor: 'pointer',
-              }}>  + Ajouter une règle métier (RAG)
-            </button>
-            {/*HERVE FIN BOUTON */}
+          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={handleExportBpmn}
+                style={{
+                  flex: 1,
+                  padding: '8px',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '0.85rem',
+                }}
+              >
+                Exporter .BPMN
+              </button>
+              <button
+                type="button"
+                onClick={handleExportSvg}
+                style={{
+                  flex: 1,
+                  padding: '8px',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '0.85rem',
+                }}
+              >
+                Exporter .SVG
+              </button>
+              <button
+                type="button"
+                onClick={handleExportToJira}
+                disabled={!currentXml || loading}
+                style={{
+                  flex: 1,
+                  padding: '8px',
+                  borderRadius: '6px',
+                  border: '1px solid #0284c7',
+                  backgroundColor: '#e0f2fe',
+                  color: '#0369a1',
+                  fontWeight: '600',
+                  fontSize: '0.85rem',
+                  cursor: !currentXml || loading ? 'not-allowed' : 'pointer',
+                  opacity: !currentXml || loading ? 0.5 : 1,
+                }}
+              >
+                Vers JIRA
+              </button>
+            </div>
           </div>
         )}
+
+        <button
+          type="button"
+          onClick={() => {
+            setKnowledgeFeedback({ type: '', text: '' });
+            setShowKnowledgeModal(true);
+          }}
+          style={{
+            marginTop: currentXml ? '0' : 'auto',
+            padding: '10px 14px',
+            backgroundColor: '#0f766e',
+            color: '#ffffff',
+            border: 'none',
+            borderRadius: '6px',
+            fontWeight: '600',
+            cursor: 'pointer',
+          }}
+        >
+          + Ajouter une règle métier (RAG)
+        </button>
       </aside>
 
       {/* Zone centrale droite : Canvas interactif bpmn-js */}
@@ -355,7 +416,6 @@ export default function App() {
                 ×
               </button>
             </div>
-
             <form onSubmit={handleSaveKnowledge} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', color: '#334155' }}>

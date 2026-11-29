@@ -9,7 +9,7 @@ git status
 git add .
 git commit -m "Initial commit: agent_bpmn architecture (React, FastAPI, pgvector, MCP)"
 ## 4. Relier votre dépôt local à GitHub et envoyer le code
-git remote add origin https://github.com/votre-utilisateur/agent-bpmn.git
+git remote set-url origin https://github.com/hmartinot13-a11y/agent_bpmn.git
 git push -u origin main
 
 # comment Deployer l'application

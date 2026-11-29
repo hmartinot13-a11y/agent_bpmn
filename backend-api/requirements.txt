@@ -5,3 +5,4 @@ openai>=1.54.0
 mcp>=1.2.0
 psycopg[binary]>=3.2.0
 pgvector>=0.3.6
+httpx
