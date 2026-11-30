@@ -54,9 +54,9 @@
           "mode": "list",
           "cachedResultName": "Task"
         },
-        "summary": "={{ $json.title }}",
+        "summary": "=={{ $json.summary }}",
         "additionalFields": {
-          "description": "={{ $json.description }}"
+          "description": "=={{ $json.description_gherkin }}\n\n---\n*Task ID:* {{ $json.task_id }} | *Actor / Lane:* {{ $json.actor_lane }}"
         }
       },
       "type": "n8n-nodes-base.jira",
@@ -107,7 +107,7 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "053587c8-712b-46a3-8f27-babaeeb77aca",
+  "versionId": "8ebfe9cd-a183-448e-bc72-74b898b5ca2b",
   "meta": {
     "instanceId": "08e47217c10d6e9539e9dc5b5e384b09625683bf3ff91cb4f9eb7e7883cd489c"
   },

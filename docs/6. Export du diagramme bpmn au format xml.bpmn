@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_CreditProcess" targetNamespace="http://bpmn.io/schema/bpmn" exporter="BPMN Modeler" exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_Credit">
+    <bpmn:participant id="Participant_Bank" name="Banque &#38; Système" processRef="Process_CreditOctroi" />
+    <bpmn:participant id="Participant_Client" name="Client" processRef="Process_Client" />
+    <bpmn:messageFlow id="Flow_Submit" sourceRef="Task_SubmitRequest" targetRef="StartEvent_Client" />
+    <bpmn:messageFlow id="Flow_Refusal" sourceRef="Task_SendRefusal" targetRef="Event_ReceiveRefusal" />
+    <bpmn:messageFlow id="Flow_Offer" sourceRef="Task_GenerateOffer" targetRef="Event_ReceiveOffer" />
+    <bpmn:messageFlow id="Flow_Signed" sourceRef="Task_SignOffer" targetRef="Task_ReceiveSignedOffer" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Client" isExecutable="false">
+    <bpmn:startEvent id="StartEvent_ClientRequest" name="Exprimer le besoin de crédit">
+      <bpmn:outgoing>Flow_ToSubmit</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_SubmitRequest" name="Soumettre la demande de crédit">
+      <bpmn:incoming>Flow_ToSubmit</bpmn:incoming>
+      <bpmn:outgoing>Flow_ClientWait</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_ToSubmit" sourceRef="StartEvent_ClientRequest" targetRef="Task_SubmitRequest" />
+    <bpmn:eventBasedGateway id="Gateway_ClientWait" name="Attendre la décision">
+      <bpmn:incoming>Flow_ClientWait</bpmn:incoming>
+      <bpmn:outgoing>Flow_WaitRefusal</bpmn:outgoing>
+      <bpmn:outgoing>Flow_WaitOffer</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:sequenceFlow id="Flow_ClientWait" sourceRef="Task_SubmitRequest" targetRef="Gateway_ClientWait" />
+    <bpmn:intermediateCatchEvent id="Event_ReceiveRefusal" name="Recevoir le refus">
+      <bpmn:incoming>Flow_WaitRefusal</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToRefusalEnd</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_Refusal" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="Flow_WaitRefusal" sourceRef="Gateway_ClientWait" targetRef="Event_ReceiveRefusal" />
+    <bpmn:endEvent id="EndEvent_Refused" name="Demande rejetée">
+      <bpmn:incoming>Flow_ToRefusalEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_ToRefusalEnd" sourceRef="Event_ReceiveRefusal" targetRef="EndEvent_Refused" />
+    <bpmn:intermediateCatchEvent id="Event_ReceiveOffer" name="Recevoir l&#39;offre de prêt">
+      <bpmn:incoming>Flow_WaitOffer</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToSign</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_Offer" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="Flow_WaitOffer" sourceRef="Gateway_ClientWait" targetRef="Event_ReceiveOffer" />
+    <bpmn:userTask id="Task_SignOffer" name="Signer électroniquement le contrat">
+      <bpmn:incoming>Flow_ToSign</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToSuccessEnd</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_ToSign" sourceRef="Event_ReceiveOffer" targetRef="Task_SignOffer" />
+    <bpmn:endEvent id="EndEvent_Granted" name="Crédit octroyé et débloqué">
+      <bpmn:incoming>Flow_ToSuccessEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_ToSuccessEnd" sourceRef="Task_SignOffer" targetRef="EndEvent_Granted" />
+  </bpmn:process>
+  <bpmn:process id="Process_CreditOctroi" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_Bank">
+      <bpmn:lane id="Lane_CoreBanking" name="Système Core Banking">
+        <bpmn:flowNodeRef>StartEvent_Client</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CalculateScoring</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ScoringRoute</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ParallelCompliance</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_VerifyKYC</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_VerifyLCBFT</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ParallelJoin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_GenerateOffer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Timer_Retractation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_DisburseFunds</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Success</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendRefusal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Refusal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ReceiveSignedOffer</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Advisor" name="Conseiller Clientèle">
+        <bpmn:flowNodeRef>Task_InstructStandard</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_AdvisorDecision</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Director" name="Directeur d&#39;Agence">
+        <bpmn:flowNodeRef>Task_ApproveDirector</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="StartEvent_Client" name="Recevoir la demande de crédit">
+      <bpmn:outgoing>Flow_StartToScoring</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_CalculateScoring" name="Calculer le scoring et interroger FICP">
+      <bpmn:incoming>Flow_StartToScoring</bpmn:incoming>
+      <bpmn:outgoing>Flow_ScoringToGateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_StartToScoring" sourceRef="StartEvent_Client" targetRef="Task_CalculateScoring" />
+    <bpmn:exclusiveGateway id="Gateway_ScoringRoute" name="Évaluer le profil du risque et le montant">
+      <bpmn:incoming>Flow_ScoringToGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_RouteReject</bpmn:outgoing>
+      <bpmn:outgoing>Flow_RouteAuto</bpmn:outgoing>
+      <bpmn:outgoing>Flow_RouteStandard</bpmn:outgoing>
+      <bpmn:outgoing>Flow_RouteHigh</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_ScoringToGateway" sourceRef="Task_CalculateScoring" targetRef="Gateway_ScoringRoute" />
+    <bpmn:serviceTask id="Task_SendRefusal" name="Envoyer un refus motivé">
+      <bpmn:incoming>Flow_RouteReject</bpmn:incoming>
+      <bpmn:incoming>Flow_AdvisorRefused</bpmn:incoming>
+      <bpmn:outgoing>Flow_RefusalToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_RouteReject" name="Score &#60; 50 ou FICP actif" sourceRef="Gateway_ScoringRoute" targetRef="Task_SendRefusal">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">score &lt; 50 or isFicp == true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="EndEvent_Refusal" name="Arrêter le processus (Refus)">
+      <bpmn:incoming>Flow_RefusalToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_RefusalToEnd" sourceRef="Task_SendRefusal" targetRef="EndEvent_Refusal" />
+    <bpmn:sequenceFlow id="Flow_RouteAuto" name="Montant &#60;= 15000€ et Score &#62;= 75" sourceRef="Gateway_ScoringRoute" targetRef="Gateway_ParallelCompliance">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">amount &lt;= 15000 and score &gt;= 75</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:parallelGateway id="Gateway_ParallelCompliance" name="Lancer les contrôles de conformité">
+      <bpmn:incoming>Flow_RouteAuto</bpmn:incoming>
+      <bpmn:incoming>Flow_AdvisorApproved</bpmn:incoming>
+      <bpmn:incoming>Flow_DirectorApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToKYC</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ToLCBFT</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="Task_VerifyKYC" name="Vérifier l&#39;identité KYC">
+      <bpmn:incoming>Flow_ToKYC</bpmn:incoming>
+      <bpmn:outgoing>Flow_KYCToJoin</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_ToKYC" sourceRef="Gateway_ParallelCompliance" targetRef="Task_VerifyKYC" />
+    <bpmn:serviceTask id="Task_VerifyLCBFT" name="Exécuter le contrôle anti-blanchiment LCB-FT">
+      <bpmn:incoming>Flow_ToLCBFT</bpmn:incoming>
+      <bpmn:outgoing>Flow_LCBFTToJoin</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_ToLCBFT" sourceRef="Gateway_ParallelCompliance" targetRef="Task_VerifyLCBFT" />
+    <bpmn:parallelGateway id="Gateway_ParallelJoin" name="Synthèse des contrôles">
+      <bpmn:incoming>Flow_KYCToJoin</bpmn:incoming>
+      <bpmn:incoming>Flow_LCBFTToJoin</bpmn:incoming>
+      <bpmn:outgoing>Flow_JoinToOffer</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sequenceFlow id="Flow_KYCToJoin" sourceRef="Task_VerifyKYC" targetRef="Gateway_ParallelJoin" />
+    <bpmn:sequenceFlow id="Flow_LCBFTToJoin" sourceRef="Task_VerifyLCBFT" targetRef="Gateway_ParallelJoin" />
+    <bpmn:serviceTask id="Task_GenerateOffer" name="Éditer l&#39;offre préalable de crédit">
+      <bpmn:incoming>Flow_JoinToOffer</bpmn:incoming>
+      <bpmn:outgoing>Flow_OfferToTimer</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_JoinToOffer" sourceRef="Gateway_ParallelJoin" targetRef="Task_GenerateOffer" />
+    <bpmn:intermediateCatchEvent id="Timer_Retractation" name="Attendre le délai légal de rétractation (14 jours)">
+      <bpmn:incoming>Flow_OfferToTimer</bpmn:incoming>
+      <bpmn:outgoing>Flow_TimerToReceive</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_14Days" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="Flow_OfferToTimer" sourceRef="Task_GenerateOffer" targetRef="Timer_Retractation" />
+    <bpmn:receiveTask id="Task_ReceiveSignedOffer" name="Réceptionner l&#39;offre signée">
+      <bpmn:incoming>Flow_TimerToReceive</bpmn:incoming>
+      <bpmn:outgoing>Flow_DisburseToSuccess</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:sequenceFlow id="Flow_TimerToReceive" sourceRef="Timer_Retractation" targetRef="Task_ReceiveSignedOffer" />
+    <bpmn:serviceTask id="Task_DisburseFunds" name="Débloquer les fonds">
+      <bpmn:incoming>Flow_DisburseToSuccess</bpmn:incoming>
+      <bpmn:outgoing>Flow_DisburseToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_DisburseToSuccess" sourceRef="Task_ReceiveSignedOffer" targetRef="Task_DisburseFunds" />
+    <bpmn:endEvent id="EndEvent_Success" name="Crédit octroyé et débloqué avec succès">
+      <bpmn:incoming>Flow_DisburseToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_DisburseToEnd" sourceRef="Task_DisburseFunds" targetRef="EndEvent_Success" />
+    <bpmn:userTask id="Task_InstructStandard" name="Instruire le dossier standard et émettre un avis">
+      <bpmn:incoming>Flow_RouteStandard</bpmn:incoming>
+      <bpmn:incoming>Flow_RouteHigh</bpmn:incoming>
+      <bpmn:outgoing>Flow_StandardToGateway</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_RouteStandard" name="Montant 15001€-50000€ ou Score 50-74" sourceRef="Gateway_ScoringRoute" targetRef="Task_InstructStandard">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">(amount &gt; 15000 and amount &lt;= 50000) or (score &gt;= 50 and score &lt;= 74)</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_RouteHigh" name="Montant &#62; 50000€" sourceRef="Gateway_ScoringRoute" targetRef="Task_InstructStandard">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">amount &gt; 50000</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:exclusiveGateway id="Gateway_AdvisorDecision" name="Avis du Conseiller Favorable ?">
+      <bpmn:incoming>Flow_StandardToGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_AdvisorRefused</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AdvisorApproved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ToDirector</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_StandardToGateway" sourceRef="Task_InstructStandard" targetRef="Gateway_AdvisorDecision" />
+    <bpmn:sequenceFlow id="Flow_AdvisorRefused" name="Avis défavorable" sourceRef="Gateway_AdvisorDecision" targetRef="Task_SendRefusal">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">advisorApproved == false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_AdvisorApproved" name="Dossier standard validé" sourceRef="Gateway_AdvisorDecision" targetRef="Gateway_ParallelCompliance">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">advisorApproved == true and amount &lt;= 50000</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ToDirector" name="Montant &#62; 50000€" sourceRef="Gateway_AdvisorDecision" targetRef="Task_ApproveDirector">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">advisorApproved == true and amount &gt; 50000</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:userTask id="Task_ApproveDirector" name="Approuver le dossier en tant que Directeur d&#39;Agence">
+      <bpmn:incoming>Flow_ToDirector</bpmn:incoming>
+      <bpmn:outgoing>Flow_DirectorApproved</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_DirectorApproved" name="Validation Directeur" sourceRef="Task_ApproveDirector" targetRef="Gateway_ParallelCompliance" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process_Client">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process_Client" bpmnElement="Process_Client">
+      <bpmndi:BPMNShape id="StartEvent_ClientRequest_di" bpmnElement="StartEvent_ClientRequest">
+        <dc:Bounds x="57" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SubmitRequest_di" bpmnElement="Task_SubmitRequest">
+        <dc:Bounds x="175" y="30" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ClientWait_di" bpmnElement="Gateway_ClientWait">
+        <dc:Bounds x="350" y="45" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="349" y="7.5" width="52" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_ReceiveRefusal_di" bpmnElement="Event_ReceiveRefusal">
+        <dc:Bounds x="507" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Refused_di" bpmnElement="EndEvent_Refused">
+        <dc:Bounds x="657" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_ReceiveOffer_di" bpmnElement="Event_ReceiveOffer">
+        <dc:Bounds x="507" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SignOffer_di" bpmnElement="Task_SignOffer">
+        <dc:Bounds x="625" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Granted_di" bpmnElement="EndEvent_Granted">
+        <dc:Bounds x="807" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_ToSubmit_di" bpmnElement="Flow_ToSubmit">
+        <di:waypoint x="93" y="70" />
+        <di:waypoint x="175" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ClientWait_di" bpmnElement="Flow_ClientWait">
+        <di:waypoint x="275" y="70" />
+        <di:waypoint x="350" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_WaitRefusal_di" bpmnElement="Flow_WaitRefusal">
+        <di:waypoint x="400" y="70" />
+        <di:waypoint x="507" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToRefusalEnd_di" bpmnElement="Flow_ToRefusalEnd">
+        <di:waypoint x="543" y="70" />
+        <di:waypoint x="657" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_WaitOffer_di" bpmnElement="Flow_WaitOffer">
+        <di:waypoint x="375" y="95" />
+        <di:waypoint x="375" y="210" />
+        <di:waypoint x="507" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToSign_di" bpmnElement="Flow_ToSign">
+        <di:waypoint x="543" y="210" />
+        <di:waypoint x="625" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToSuccessEnd_di" bpmnElement="Flow_ToSuccessEnd">
+        <di:waypoint x="725" y="210" />
+        <di:waypoint x="807" y="210" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

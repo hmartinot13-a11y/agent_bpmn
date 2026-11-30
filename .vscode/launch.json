@@ -2,6 +2,14 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "0. Frontend (msedge)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://127.0.0.1:3000",
+      "webRoot": "${workspaceFolder}/frontend-web/src",
+      "sourceMaps": true
+    },
+    {
       "name": "1. Docker: Backend FastAPI",
       "type": "debugpy",
       "request": "attach",
@@ -18,7 +26,7 @@
       "justMyCode": false
     },
     {
-      "name": "2. Docker: Serveur MCP BPMN",
+      "name": "2. Docker: MCP BPMN",
       "type": "debugpy",
       "request": "attach",
       "connect": {
@@ -32,25 +40,19 @@
         }
       ],
       "justMyCode": false
-    }
-  ],
-  "compounds": [
+    },
     {
-      "name": "Mode Docker (Backend + MCP)",
-      "configurations": [
-        "1. Docker: Backend FastAPI",
-        "2. Docker: Serveur MCP BPMN"
-      ]
-    }
-  ]
-}
-
-/*{
-  "version": "0.2.0",
-  "configurations": [
-
+      "name": "3. Docker: n8n Node Inspector",
+      "type": "node",
+      "request": "attach",
+      "address": "127.0.0.1",
+      "port": 9229,
+      "restart": true,
+      "localRoot": "${workspaceFolder}",
+      "remoteRoot": "/home/node"
+    },
     {
-      "name": "Local: Backend FastAPI (.venv)",
+      "name": "5. Local: Backend FastAPI (.venv)",
       "type": "debugpy",
       "request": "launch",
       "module": "uvicorn",
@@ -63,86 +65,26 @@
       "cwd": "${workspaceFolder}/backend-api",
       "envFile": "${workspaceFolder}/.env",
       "justMyCode": true
-    },*/
-    /*{
-      "name": "1. Docker: Backend FastAPI",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "127.0.0.1",
-        "port": 5679
-      },
-      "subProcess": true,
-      "pathMappings": [
-        {
-          "localRoot": "${workspaceFolder}/backend-api",
-          //"remoteRoot": "/app/backend-api"
-          "remoteRoot": "/app"
-        }
-      ],
-      "justMyCode": true
-    },
-{
-      "name": "2. Docker: Serveur MCP BPMN",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "127.0.0.1",
-        "port": 5680
-      },
-      "pathMappings": [
-        {
-          "localRoot": "${workspaceFolder}/mcp-bpmn-server",
-          //"remoteRoot": "/app/mcp-bpmn-server"
-          "remoteRoot": "/app"
-        }
-      ],
-      "justMyCode": true
-    },
-    {
-      "name": "3. Frontend React (msedge)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://127.0.0.1:5173",
-      "webRoot": "${workspaceFolder}/frontend-web/src",
-      "sourceMaps": true
-    },
-    {
-      "name": "4. Docker: n8n Node Inspector (Optionnel)",
-      "type": "node",
-      "request": "attach",
-      "address": "127.0.0.1",
-      "port": 9229,
-      "restart": true,
-      "localRoot": "${workspaceFolder}",
-      "remoteRoot": "/home/node"
     }
   ],
   "compounds": [
     {
-      "name": "Debug Full Stack Complet (Front + Back + MCP)",
+      "name": "4. Docker: Full Debugging",
       "configurations": [
+        "0. Frontend (msedge)",
         "1. Docker: Backend FastAPI",
-        "2. Docker: Serveur MCP BPMN",
-        "3. Frontend React (msedge)"
+        "2. Docker: MCP BPMN",
+        "3. Docker: n8n Node Inspector"
       ],
       "stopAll": true
     },
     {
-      "name": "Mode Local (Backend + Frontend)",
+      "name": "6. Local: Frontend + Backend FastAPI (.venv)",
       "configurations": [
-        "Local: Backend FastAPI (.venv)",
-        "3. Frontend React (msedge)"
-      ],
-      "stopAll": true
-    },
-    {
-      "name": "Mode Docker (Backend + MCP)",
-      "configurations": [
-        "1. Docker: Backend FastAPI",
-        "2. Docker: Serveur MCP BPMN"
+        "0. Frontend (msedge)",
+        "5. Local: Backend FastAPI (.venv)"
       ],
       "stopAll": true
     }
   ]
-}*/
+}
