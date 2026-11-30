@@ -37,7 +37,7 @@ app.add_middleware(
 # herve connexion avec n8n pour le webhook de synchronisation Jira
 app.include_router(jira_router);
 
-
+  
 class GenerateRequest(BaseModel):
     prompt: str
     current_xml: str | None = None  # Permet d'itérer sur un diagramme existant

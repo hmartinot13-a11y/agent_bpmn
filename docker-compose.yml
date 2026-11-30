@@ -36,6 +36,8 @@ services:
       - "8001:8001" # Exposé en HTTP/SSE pour FastAPI et n8n
 
   backend:
+    environment:
+        - DATABASE_URL=postgresql://HMAR:MMDP@db:5432/bpmn_saas
     build: ./backend-api
     env_file: .env
     ports:
