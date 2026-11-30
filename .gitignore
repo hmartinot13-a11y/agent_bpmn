@@ -17,6 +17,7 @@ frontend/build/
 
 # Données persistantes locales et logs
 postgres_data/
+docs/
 *.log
 .DS_Store
 
